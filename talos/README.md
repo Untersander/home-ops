@@ -24,7 +24,7 @@ dd if=path/to/talos.iso of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
 Metal ISO Factory URLs:
-- [AMD-Metal-ISO-ZFS-Secure-Boot-v1.13.3](https://factory.talos.dev/?arch=amd64&cmdline=talos.config%3Dmetal-iso&cmdline-set=true&extensions=siderolabs%2Fzfs&platform=metal&secureboot=true&target=metal&version=1.13.3)
+- [AMD-Metal-ISO-ZFS-Secure-Boot-v1.14.4](https://factory.talos.dev/?arch=amd64&cmdline=talos.config%3Dmetal-iso&cmdline-set=true&extensions=siderolabs%2Fzfs&platform=metal&secureboot=true&target=metal&version=1.14.4)
 
 To update just change the version in the URL.
 
