@@ -306,7 +306,7 @@ persistence:
     hostPath: ""
     # -- PVC specific settings, only used if type is 'pvc'.
     accessMode: ReadWriteOnce
-    size: 20Gi
+    size: 50Gi
     # -- Custom annotations to be added to the PVC
     annotations: {}
     # -- If undefined (the default) or set to null, no storageClassName spec is set, choosing the default provisioner.
