@@ -39,6 +39,10 @@ spec:
       - --managed-record-types=TXT
       - --managed-record-types=MX
       - --managed-record-types=CNAME
+      # cert-manager's DNS-01 TXT records: with registry noop and policy sync external-dns owns every TXT record
+      # in the zones and would delete them within a minute, so the ACME challenges could never validate
+      - --exclude-domains=_acme-challenge.k8s.garden
+      - --exclude-domains=_acme-challenge.noreplay.org
       - --cloudflare-record-comment="provisioned by external-dns" # (optional) configure comments for provisioned records; <=100 chars for free zones; <=500 chars for paid zones
       - --cloudflare-dns-records-per-page=5000 # (optional) configure how many DNS records to fetch per request
       - --zone-id-filter=8856c20d357c8da5aa9486131e150279 # (optional) limit to a specific zone.
