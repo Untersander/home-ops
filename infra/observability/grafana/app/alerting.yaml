@@ -324,14 +324,15 @@ alerting:
                   type: threshold
                   expression: A
                   conditions:
-                    # cert-manager renews 30 days ahead, so this means renewal has been failing for 9 days
-                    - evaluator: { type: lt, params: [21] }
+                    # The wildcard certs renew 15 days ahead (renewBefore 360h, infra/envoy-gateway/config),
+                    # so this means renewal has been failing for 5 days
+                    - evaluator: { type: lt, params: [10] }
             noDataState: OK
             execErrState: Error
             for: 1h
             labels: { severity: critical }
             annotations:
-              summary: Certificate expires in less than 21 days (value in days), cert-manager renewal is failing.
+              summary: Certificate expires in less than 10 days (value in days), cert-manager renewal is failing.
 
       - orgId: 1
         name: storage
