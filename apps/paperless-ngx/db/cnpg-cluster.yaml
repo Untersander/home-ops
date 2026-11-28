@@ -12,3 +12,9 @@ spec:
     initdb:
       database: paperless
       owner: paperless
+  # WAL archive and base backups to Garage, see components/backup-cnpg
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: paperless-ngx

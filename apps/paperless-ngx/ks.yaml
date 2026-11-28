@@ -21,6 +21,18 @@ metadata:
   name: paperless-ngx-db
   namespace: paperless-ngx
 spec:
+  components:
+    - ../../../components/backup-cnpg
+  postBuild:
+    substitute:
+      APP: paperless-ngx
+      BACKUP_CNPG_CLUSTER: paperless-db
+  # The cluster archives its WAL through the plugin into the cnpg-backups bucket
+  dependsOn:
+    - name: garage-buckets
+      namespace: backup
+    - name: cnpg-barman-cloud
+      namespace: db
   sourceRef:
     kind: GitRepository
     name: flux-system
