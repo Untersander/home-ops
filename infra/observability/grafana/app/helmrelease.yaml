@@ -14,6 +14,10 @@ spec:
   driftDetection:
     mode: enabled
   interval: 1h
+  # Alert rules, contact point and policy (./alerting.yaml)
+  valuesFrom:
+    - kind: ConfigMap
+      name: grafana-alerting
   values:
     replicas: 1
     # Grafana is too dumb for non-failing upgrades: https://github.com/grafana/helm-charts/issues/1184
@@ -98,6 +102,8 @@ spec:
         datasources:
           - access: proxy
             name: Prometheus
+            # Fixed uid, the alert rules reference it
+            uid: prometheus
             type: prometheus
             url: http://prometheus-operated.observability.svc.cluster.local:9090
             isDefault: true
@@ -109,6 +115,10 @@ spec:
 
     admin:
       existingSecret: grafana-admin
+
+    # GF_SMTP_USER / GF_SMTP_PASSWORD, host and sender in grafana.ini
+    smtp:
+      existingSecret: grafana-smtp
 
     env:
       GF_ANALYTICS_CHECK_FOR_UPDATES: false
@@ -138,6 +148,13 @@ spec:
         provisioning: /etc/grafana/provisioning
       server:
         root_url: https://grafana.k8s.garden
+      # Proton Mail, same token as Authelia; it can only send as contact@k8s.garden
+      smtp:
+        enabled: true
+        host: smtp.protonmail.ch:587
+        from_address: contact@k8s.garden
+        from_name: Grafana
+        startTLS_policy: MandatoryStartTLS
       # SSO via Authelia (infra/auth); the local admin from grafana-admin stays as break-glass login
       auth.generic_oauth:
         enabled: true

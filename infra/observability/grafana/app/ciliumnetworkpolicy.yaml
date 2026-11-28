@@ -41,3 +41,10 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+    # SMTP submission (smtp.protonmail.ch) for alert emails
+    - toCIDRSet:
+        - cidrGroupRef: public-internet
+      toPorts:
+        - ports:
+            - port: "587"
+              protocol: TCP

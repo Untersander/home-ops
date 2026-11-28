@@ -1,0 +1,447 @@
+# Grafana alerting (contact point, policy, rules), merged into the HelmRelease values via valuesFrom.
+# The chart runs these through tpl: no Go template braces in summaries, the email lists labels and values anyway.
+# Rules query the provisioned Prometheus datasource (uid prometheus). Each one returns a series per affected
+# object and fires when B (threshold on A) is true; no series means healthy (noDataState OK).
+alerting:
+  contactpoints.yaml:
+    apiVersion: 1
+    contactPoints:
+      - orgId: 1
+        name: email
+        receivers:
+          - uid: email
+            type: email
+            settings:
+              addresses: contact@k8s.garden
+              singleEmail: true
+
+  policies.yaml:
+    apiVersion: 1
+    policies:
+      - orgId: 1
+        receiver: email
+        group_by: [grafana_folder, alertname]
+        group_wait: 1m
+        group_interval: 10m
+        repeat_interval: 24h
+
+  rules.yaml:
+    apiVersion: 1
+    groups:
+      # kopiur and CNPG metrics come from kube-state-metrics custom resource state (infra/observability/kube-state-metrics)
+      - orgId: 1
+        name: backups
+        folder: Cluster
+        interval: 5m
+        rules:
+          - uid: kopiur-backup-stale
+            title: Kopiur backup stale
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  # Hours since the newest successful snapshot of each existing PVC, from any policy (CSI or Direct)
+                  expr: >-
+                    (time() - max by (namespace, persistentvolumeclaim) (kopiur_snapshot_created{phase="Succeeded"})) / 3600
+                    and on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: gt, params: [26] }
+            noDataState: OK
+            execErrState: Error
+            for: 0s
+            labels: { severity: critical }
+            annotations:
+              summary: No successful kopiur backup of this PVC in the last 26 hours (value in hours).
+
+          - uid: kopiur-snapshot-failed
+            title: Kopiur snapshot failed
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  # Failed snapshots created in the last 24h (old ones stay until kopiur prunes them)
+                  expr: kopiur_snapshot_created{phase="Failed"} > time() - 86400
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: gt, params: [0] }
+            noDataState: OK
+            execErrState: Error
+            for: 0s
+            labels: { severity: warning }
+            annotations:
+              summary: A kopiur Snapshot failed, see kubectl describe on it and its mover Job.
+
+          - uid: kopiur-snapshot-stuck
+            title: Kopiur snapshot stuck
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  expr: (time() - kopiur_snapshot_created{phase!~"Succeeded|Failed|Discovered"}) / 3600
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: gt, params: [3] }
+            noDataState: OK
+            execErrState: Error
+            for: 0s
+            labels: { severity: warning }
+            annotations:
+              summary: A kopiur Snapshot has been running for more than 3 hours (value in hours), e.g. its mover pod can't mount the volume.
+
+          - uid: cnpg-backup-stale
+            title: CNPG backup stale
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  expr: (time() - max by (namespace, cluster) (cnpg_backup_stopped{phase="completed"})) / 3600
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: gt, params: [26] }
+            noDataState: OK
+            execErrState: Error
+            for: 0s
+            labels: { severity: critical }
+            annotations:
+              summary: No completed CNPG base backup of this cluster in the last 26 hours (value in hours).
+
+          - uid: cnpg-cluster-unhealthy
+            title: CNPG cluster unhealthy
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  # Not ready, or WAL archiving failing (or not configured, then the condition is missing)
+                  expr: cnpg_cluster_info{ready!="True"} or cnpg_cluster_info{archiving!="True"}
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: gt, params: [0] }
+            noDataState: OK
+            execErrState: Error
+            for: 15m
+            labels: { severity: critical }
+            annotations:
+              summary: CNPG cluster not ready or its continuous WAL archiving is failing, see the labels ready and archiving.
+
+          - uid: job-failed
+            title: Job failed
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  # Backup, prune and check Jobs (k8up, kopiur movers) and any other Job started in the last 24h
+                  expr: kube_job_status_failed > 0 and on (namespace, job_name) (time() - kube_job_status_start_time < 86400)
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: gt, params: [0] }
+            noDataState: OK
+            execErrState: Error
+            for: 0s
+            labels: { severity: warning }
+            annotations:
+              summary: A Job failed in the last 24 hours.
+
+      - orgId: 1
+        name: workloads
+        folder: Cluster
+        interval: 1m
+        rules:
+          - uid: flux-not-ready
+            title: Flux resource not ready
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  expr: gotk_resource_info{ready="False", suspended!="true"}
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: gt, params: [0] }
+            noDataState: OK
+            execErrState: Error
+            for: 30m
+            labels: { severity: warning }
+            annotations:
+              summary: A Flux Kustomization, HelmRelease or source has not been ready for 30 minutes.
+
+          - uid: pod-pending
+            title: Pod pending
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  # Includes ContainerCreating, e.g. a volume that can't be mounted
+                  expr: kube_pod_status_phase{phase=~"Pending|Unknown"} > 0
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: gt, params: [0] }
+            noDataState: OK
+            execErrState: Error
+            for: 30m
+            labels: { severity: warning }
+            annotations:
+              summary: A pod has been Pending or Unknown for 30 minutes.
+
+          - uid: container-waiting
+            title: Container not starting
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  expr: kube_pod_container_status_waiting_reason{reason=~"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError"} > 0
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: gt, params: [0] }
+            noDataState: OK
+            execErrState: Error
+            for: 15m
+            labels: { severity: warning }
+            annotations:
+              summary: A container has been crash looping or failing to pull or configure for 15 minutes, see the label reason.
+
+          - uid: target-down
+            title: Scrape target down
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  expr: up
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: lt, params: [1] }
+            noDataState: OK
+            execErrState: Error
+            for: 15m
+            labels: { severity: warning }
+            annotations:
+              summary: Prometheus has not been able to scrape this target for 15 minutes.
+
+          - uid: certificate-expiring
+            title: Certificate expiring
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  expr: (certmanager_certificate_expiration_timestamp_seconds - time()) / 86400
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    # cert-manager renews 30 days ahead, so this means renewal has been failing for 9 days
+                    - evaluator: { type: lt, params: [21] }
+            noDataState: OK
+            execErrState: Error
+            for: 1h
+            labels: { severity: critical }
+            annotations:
+              summary: Certificate expires in less than 21 days (value in days), cert-manager renewal is failing.
+
+      - orgId: 1
+        name: storage
+        folder: Cluster
+        interval: 5m
+        rules:
+          - uid: node-filesystem-full
+            title: Node filesystem almost full
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  # /var (EPHEMERAL: images, logs, emptyDirs), the hostpath volume and the ZFS pool, in percent
+                  expr: >-
+                    100 * (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|nsfs|rootfs"}
+                    / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|nsfs|rootfs"})
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    # The kubelet starts image GC at 85% and evicts pods below 10% free
+                    - evaluator: { type: gt, params: [80] }
+            noDataState: OK
+            execErrState: Error
+            for: 30m
+            labels: { severity: warning }
+            annotations:
+              summary: A node filesystem is more than 80% full (value in percent).
+
+          - uid: pvc-almost-full
+            title: PVC almost full
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  expr: 100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: gt, params: [90] }
+            noDataState: OK
+            execErrState: Error
+            for: 1h
+            labels: { severity: warning }
+            annotations:
+              summary: A PVC is more than 90% full (value in percent).
+
+          - uid: zfs-pool-not-online
+            title: ZFS pool not online
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  expr: node_zfs_zpool_state{state="online"}
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: lt, params: [1] }
+            noDataState: OK
+            execErrState: Error
+            for: 5m
+            labels: { severity: critical }
+            annotations:
+              summary: A ZFS pool is degraded, faulted or offline, check zpool status on the node.
+
+          - uid: smart-status-failed
+            title: Disk SMART status failed
+            condition: B
+            data:
+              - refId: A
+                relativeTimeRange: { from: 600, to: 0 }
+                datasourceUid: prometheus
+                model:
+                  refId: A
+                  instant: true
+                  expr: smartctl_device_smart_status
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: { type: lt, params: [1] }
+            noDataState: OK
+            execErrState: Error
+            for: 5m
+            labels: { severity: critical }
+            annotations:
+              summary: A disk reports a failed SMART health check, replace it soon.

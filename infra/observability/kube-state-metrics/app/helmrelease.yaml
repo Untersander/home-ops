@@ -44,6 +44,17 @@ spec:
             - imagepolicies
             - imageupdateautomations
           verbs: ["list", "watch"]
+        - apiGroups:
+            - kopiur.home-operations.com
+          resources:
+            - snapshots
+          verbs: ["list", "watch"]
+        - apiGroups:
+            - postgresql.cnpg.io
+          resources:
+            - clusters
+            - backups
+          verbs: ["list", "watch"]
     customResourceState:
       enabled: true
       config:
@@ -291,3 +302,60 @@ spec:
                     ready: [status, conditions, "[type=Ready]", status]
                     suspended: [spec, suspend]
                     source_name: [spec, sourceRef, name]
+            # Backups (kopiur, CNPG): phase and timestamps for the Grafana alert rules
+            - groupVersionKind:
+                group: kopiur.home-operations.com
+                version: v1alpha1
+                kind: Snapshot
+              metricNamePrefix: kopiur_snapshot
+              labelsFromPath:
+                namespace: [metadata, namespace]
+                name: [metadata, name]
+              metrics:
+                - name: "created"
+                  help: "Creation time of a kopiur Snapshot, labeled with its phase, policy and PVC."
+                  each:
+                    type: Gauge
+                    gauge:
+                      path: [metadata, creationTimestamp]
+                  labelsFromPath:
+                    phase: [status, phase]
+                    policy: [spec, policyRef, name]
+                    persistentvolumeclaim: [spec, source, target, pvc, name]
+            - groupVersionKind:
+                group: postgresql.cnpg.io
+                version: v1
+                kind: Cluster
+              metricNamePrefix: cnpg_cluster
+              labelsFromPath:
+                namespace: [metadata, namespace]
+                cluster: [metadata, name]
+              metrics:
+                - name: "info"
+                  help: "The current state of a CNPG Cluster."
+                  each:
+                    type: Info
+                    info:
+                      labelsFromPath:
+                        phase: [status, phase]
+                        ready: [status, conditions, "[type=Ready]", status]
+                        archiving: [status, conditions, "[type=ContinuousArchiving]", status]
+                        last_backup_succeeded: [status, conditions, "[type=LastBackupSucceeded]", status]
+            - groupVersionKind:
+                group: postgresql.cnpg.io
+                version: v1
+                kind: Backup
+              metricNamePrefix: cnpg_backup
+              labelsFromPath:
+                namespace: [metadata, namespace]
+                name: [metadata, name]
+              metrics:
+                - name: "stopped"
+                  help: "End time of a CNPG Backup, labeled with its phase and cluster."
+                  each:
+                    type: Gauge
+                    gauge:
+                      path: [status, stoppedAt]
+                  labelsFromPath:
+                    phase: [status, phase]
+                    cluster: [spec, cluster, name]
