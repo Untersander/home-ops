@@ -51,7 +51,6 @@ metadata:
 spec:
   components:
     - ../../../components/backup-kopiur
-    - ../../../components/backup-k8up
   postBuild:
     substitute:
       APP: paperless-ngx

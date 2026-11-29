@@ -29,7 +29,6 @@ spec:
   # Backs up the PVCs labeled backup.k8s.garden/app=pihole (pihole-config)
   components:
     - ../../../components/backup-kopiur
-    - ../../../components/backup-k8up
   postBuild:
     substitute:
       APP: pihole
