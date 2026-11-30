@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+# Authelia forward-auth for the web admin UI (garage.k8s.garden), see infra/auth/README.md.
+# The operator names the HTTPRoute itself, so it is selected by the label set in garagecluster.yaml.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: garage-infra-webui
+spec:
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      matchLabels:
+        auth.k8s.garden/forward-auth: authelia
+  extAuth:
+    failOpen: false
+    # Unlike the README example without Authorization/Proxy-Authorization: the UI's admin API calls may carry
+    # Garage's admin token there, which Authelia would try to verify itself. Its session cookie is enough.
+    headersToExtAuth: ["Accept", "Cookie", "X-Forwarded-Proto", "X-Forwarded-For"]
+    http:
+      backendRefs:
+        - name: authelia
+          namespace: auth
+          port: 9091
+      path: /api/authz/ext-authz/
+      headersToBackend: ["Remote-User", "Remote-Groups", "Remote-Email", "Remote-Name"]

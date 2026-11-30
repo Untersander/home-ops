@@ -10,3 +10,7 @@ spec:
   driftDetection:
     mode: enabled
   interval: 30m
+  values:
+    # HTTPRoute for the GarageCluster web admin UI (spec.admin.webUI.gateway in ../garage-infra)
+    gatewayAPI:
+      enabled: true

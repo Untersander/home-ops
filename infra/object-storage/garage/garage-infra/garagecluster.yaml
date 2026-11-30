@@ -31,6 +31,19 @@ spec:
     adminTokenSecretRef:
       name: garage-infra-admin-token
       key: admin-token
+    # Garage's web admin UI (served on the admin port since v2.6.0) via an operator-generated HTTPRoute.
+    # The route exposes the whole admin API, so ./securitypolicy.yaml puts it behind Authelia (selected by label).
+    webUI:
+      hostname: garage.k8s.garden
+      # TLS ends on the Gateway listener
+      scheme: https
+      gateway:
+        parentRefs:
+          - name: envoy-gateway
+            namespace: envoy-gateway
+            sectionName: websecure
+        labels:
+          auth.k8s.garden/forward-auth: authelia
   # Creates a ServiceMonitor for the admin /metrics endpoint (job="garage")
   monitoring:
     enabled: true

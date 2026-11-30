@@ -36,6 +36,10 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: garage-operator
+        # Web admin UI and its admin API calls (garage.k8s.garden, behind Authelia)
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway
+            app.kubernetes.io/name: envoy
       toPorts:
         - ports:
             - port: "3903"
