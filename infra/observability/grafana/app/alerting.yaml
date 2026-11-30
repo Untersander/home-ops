@@ -100,7 +100,7 @@ alerting:
                 model:
                   refId: A
                   instant: true
-                  expr: (time() - kopiur_snapshot_created{phase!~"Succeeded|Failed|Discovered"}) / 3600
+                  expr: (time() - kopiur_snapshot_created{phase!~"Succeeded|Failed|Discovered|Deleting"}) / 3600
               - refId: B
                 datasourceUid: __expr__
                 model:
