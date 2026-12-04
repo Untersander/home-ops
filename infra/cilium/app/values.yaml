@@ -74,6 +74,10 @@ k8s:
 # L2 external load balancer support
 l2announcements:
   enabled: true
+  # Increased because single nodes can't failover
+  leaseDuration: 120s
+  leaseRenewDeadline: 60s
+  leaseRetryPeriod: 15s
 k8sClientRateLimit:
   burst: 90
   qps: 60

@@ -5,3 +5,20 @@ resources:
 - gotk-sync.yaml
 - crds.yaml
 - internal.yaml
+patches:
+# Patch to reduce wear on SSD for temp kustomize files
+- target:
+    kind: Deployment
+    name: kustomize-controller
+  patch: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: kustomize-controller
+    spec:
+      template:
+        spec:
+          volumes:
+            - name: temp
+              emptyDir:
+                medium: Memory

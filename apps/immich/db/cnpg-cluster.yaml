@@ -28,6 +28,8 @@ spec:
   postgresql:
     shared_preload_libraries:
       - "vchord.so"
+    parameters:
+      archive_timeout: 1h
 
   bootstrap:
     initdb:
