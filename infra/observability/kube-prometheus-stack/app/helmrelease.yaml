@@ -10,7 +10,7 @@ spec:
         kind: HelmRepository
         name: kube-prometheus-stack
       chart: kube-prometheus-stack
-      version: 94.4.0
+      version: 94.4.2
   driftDetection:
     mode: enabled
   interval: 1h
