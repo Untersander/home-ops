@@ -22,7 +22,7 @@ spec:
           app:
             image: &image
               repository: docker.io/lldap/lldap
-              tag: v0.6.3-alpine-rootless
+              tag: v0.6.4-alpine-rootless
             env:
               TZ: Europe/Zurich
               LLDAP_HTTP_URL: https://ldap.k8s.garden
