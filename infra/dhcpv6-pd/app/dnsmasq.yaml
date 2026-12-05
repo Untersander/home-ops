@@ -63,6 +63,7 @@ data:
     nftset=/disneyplus.com/disney-plus.net/disneystreaming.com/dssott.com/bamgrid.com/dilcdn.com/disneyaccount.com/registerdisney.go.com/4#inet#global#iot_allow4
 
     # TizenBrew (loads modules such as npm/@foxreis/tizentube from cdn.jsdelivr.net) and TizenTube
-    # (YouTube TV, SponsorBlock/DeArrow on ajay.app). www.google.com is fetched when playback starts (Cobalt)
-    server=/jsdelivr.net/youtube.com/googlevideo.com/ytimg.com/ggpht.com/googleusercontent.com/gstatic.com/youtubei.googleapis.com/jnn-pa.googleapis.com/oauth2.googleapis.com/accounts.google.com/clients1.google.com/www.google.com/ajay.app/10.0.0.5
-    nftset=/jsdelivr.net/youtube.com/googlevideo.com/ytimg.com/ggpht.com/googleusercontent.com/gstatic.com/youtubei.googleapis.com/jnn-pa.googleapis.com/oauth2.googleapis.com/accounts.google.com/clients1.google.com/www.google.com/ajay.app/4#inet#global#iot_allow4
+    # (YouTube TV, SponsorBlock/DeArrow on ajay.app). Cobalt fetches www.google.com when playback starts and
+    # sends the playback heartbeat (every ~30s) to www.googleapis.com, without it videos stop with "Something went wrong"
+    server=/jsdelivr.net/youtube.com/googlevideo.com/ytimg.com/ggpht.com/googleusercontent.com/gstatic.com/youtubei.googleapis.com/jnn-pa.googleapis.com/oauth2.googleapis.com/accounts.google.com/clients1.google.com/www.google.com/www.googleapis.com/ajay.app/10.0.0.5
+    nftset=/jsdelivr.net/youtube.com/googlevideo.com/ytimg.com/ggpht.com/googleusercontent.com/gstatic.com/youtubei.googleapis.com/jnn-pa.googleapis.com/oauth2.googleapis.com/accounts.google.com/clients1.google.com/www.google.com/www.googleapis.com/ajay.app/4#inet#global#iot_allow4
