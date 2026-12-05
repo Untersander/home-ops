@@ -41,8 +41,7 @@ data:
 
     # IoT, IPv4 only. Router and DNS default to 10.0.10.1
     dhcp-range=set:iot,10.0.10.100,10.0.10.200,255.255.255.0,12h
-    # Samsung TV (wifi): fixed because TizenTube's Cobalt proxy address (--proxy=http://10.0.10.187:8101)
-    # is baked into its signed package, Tizen 9 cannot reach the default 127.0.0.2
+    # Samsung TV (wifi): fixed IP, the forward chain limits which TV ports the LAN can reach (infra/nftables/app/config.yaml)
     dhcp-host=04:e4:b6:ec:14:dc,10.0.10.187,samsung-tv
 
     # IoT allowlist: everything not listed is NXDOMAIN, allowed domains are forwarded to Pi-hole
@@ -63,7 +62,6 @@ data:
     nftset=/disneyplus.com/disney-plus.net/disneystreaming.com/dssott.com/bamgrid.com/dilcdn.com/disneyaccount.com/registerdisney.go.com/4#inet#global#iot_allow4
 
     # TizenBrew (loads modules such as npm/@foxreis/tizentube from cdn.jsdelivr.net) and TizenTube
-    # (YouTube TV, SponsorBlock/DeArrow on ajay.app). Cobalt fetches www.google.com when playback starts and
-    # sends the playback heartbeat (every ~30s) to www.googleapis.com, without it videos stop with "Something went wrong"
-    server=/jsdelivr.net/youtube.com/googlevideo.com/ytimg.com/ggpht.com/googleusercontent.com/gstatic.com/youtubei.googleapis.com/jnn-pa.googleapis.com/oauth2.googleapis.com/accounts.google.com/clients1.google.com/www.google.com/www.googleapis.com/ajay.app/10.0.0.5
-    nftset=/jsdelivr.net/youtube.com/googlevideo.com/ytimg.com/ggpht.com/googleusercontent.com/gstatic.com/youtubei.googleapis.com/jnn-pa.googleapis.com/oauth2.googleapis.com/accounts.google.com/clients1.google.com/www.google.com/www.googleapis.com/ajay.app/4#inet#global#iot_allow4
+    # (YouTube TV, SponsorBlock/DeArrow on ajay.app)
+    server=/jsdelivr.net/youtube.com/googlevideo.com/ytimg.com/ggpht.com/googleusercontent.com/gstatic.com/youtubei.googleapis.com/jnn-pa.googleapis.com/oauth2.googleapis.com/accounts.google.com/clients1.google.com/ajay.app/10.0.0.5
+    nftset=/jsdelivr.net/youtube.com/googlevideo.com/ytimg.com/ggpht.com/googleusercontent.com/gstatic.com/youtubei.googleapis.com/jnn-pa.googleapis.com/oauth2.googleapis.com/accounts.google.com/clients1.google.com/ajay.app/4#inet#global#iot_allow4

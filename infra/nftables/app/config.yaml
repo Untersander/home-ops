@@ -13,6 +13,9 @@ data:
     define DEV_IOT = enp7s0
     define NET_PODS = 10.244.0.0/16
 
+    define TV = 10.0.10.187
+    define TV_TCP_PORTS = { 7000, 7014, 7678, 8001, 8002, 8080, 8085, 8187, 9119, 9197, 9999, 15500, 26101 }
+
     table inet global {
 
         # IPs of the domains allowed for the IoT network, filled by dnsmasq (infra/dhcpv6-pd/app/dnsmasq.yaml)
@@ -94,6 +97,9 @@ data:
 
             # Allow traffic from established and related packets, drop invalid
             ct state vmap { established : accept, related : accept, invalid : drop }
+
+            # TV: new TCP connections from anywhere (LAN, pods) only to its known service ports
+            ip daddr $TV tcp dport != $TV_TCP_PORTS reject with tcp drop
 
             # connections from the internal net to the internet or to other
             # internal nets are allowed
