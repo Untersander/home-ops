@@ -23,7 +23,7 @@ spec:
           mtab:
             image:
               repository: docker.io/hectorm/nfs-ganesha
-              tag: latest@sha256:03b299fd1b8f69502ee48721418fca56047aa2bce45277100180f87f8a032fe7
+              tag: latest@sha256:feb9802d416a7a614f669c3317bf201154e4a1e514db45e39464afbf218c3df4
             command: ["sh", "-c", "cat /proc/self/mounts > /mtab/mtab"]
             securityContext:
               readOnlyRootFilesystem: true
@@ -34,7 +34,7 @@ spec:
           app:
             image:
               repository: docker.io/hectorm/nfs-ganesha
-              tag: latest@sha256:03b299fd1b8f69502ee48721418fca56047aa2bce45277100180f87f8a032fe7
+              tag: latest@sha256:feb9802d416a7a614f669c3317bf201154e4a1e514db45e39464afbf218c3df4
             probes:
               liveness: &probes
                 enabled: true
