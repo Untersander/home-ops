@@ -9,11 +9,9 @@ spec:
     matchLabels:
       app.kubernetes.io/name: zomboid
   ingress:
-    # players via hostPort: LAN and internet clients are both "world",
-    # "host" covers LAN players connecting through the node's public IP
+    # players via hostPort: LAN and internet clients are both "world"
     - fromEntities:
         - world
-        - host
       toPorts:
         - ports:
             - port: "16261"

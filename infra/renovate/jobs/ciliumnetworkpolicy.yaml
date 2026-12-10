@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# Discovery and Renovate pods the operator starts for the RenovateJobs
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: renovate-jobs
+  namespace: renovate
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: renovate-operator.mogenius.com/renovatejob
+        operator: Exists
+  egress:
+    # git.k8s.garden: Forgejo API, git and its container registry
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway
+            app.kubernetes.io/name: envoy
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+    # Registries, GitHub and other datasources; public internet only, no LAN
+    - toCIDRSet:
+        - cidrGroupRef: public-internet

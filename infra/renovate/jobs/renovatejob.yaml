@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/renovate-operator.mogenius.com/renovatejob_v1alpha1.json
+apiVersion: renovate-operator.mogenius.com/v1alpha1
+kind: RenovateJob
+metadata:
+  name: forgejo
+  namespace: renovate
+spec:
+  provider:
+    name: forgejo
+    endpoint: https://git.k8s.garden/api/v1
+  # Autodiscovery skips mirrors and repos with pull requests disabled.
+  # Widen to jan/* once the other repos should be onboarded.
+  discoveryFilters:
+    - jan/*
+  image: ghcr.io/renovatebot/renovate:45.25.2
+  schedule: "22 1 * * *"
+  parallelism: 2
+  # RENOVATE_TOKEN (Forgejo bot account) and RENOVATE_GITHUB_COM_TOKEN (github.com lookups and presets)
+  secretRef: renovate
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+  webhook:
+    enabled: true
+    authentication:
+      enabled: true
+      secretRef:
+        name: renovate-webhook
+        key: token
+    # Adds the webhook to every discovered repository with the bot's token (needs repo admin)
+    sync:
+      enabled: true

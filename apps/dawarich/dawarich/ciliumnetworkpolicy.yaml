@@ -18,13 +18,6 @@ spec:
         - ports:
             - port: "3000"
               protocol: TCP
-    # kubelet probes
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "3000"
-              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:

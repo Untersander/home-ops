@@ -2,11 +2,11 @@
 
 Single sign-on for the apps. [LLDAP](https://github.com/lldap/lldap) holds users and groups, [Authelia](https://www.authelia.com) is the login portal (password + TOTP/passkey) and OIDC provider.
 
-| Component  | URL                       | Storage                                  |
-| ---------- | ------------------------- | ---------------------------------------- |
-| `authelia` | https://auth.k8s.garden   | SQLite on `authelia-data` (2FA devices, consents) |
-| `lldap`    | https://ldap.k8s.garden   | SQLite on `lldap-data` (users, groups)   |
-| `authelia-valkey` | –                  | in-memory sessions, survive Authelia restarts |
+| Component         | URL                     | Storage                                           |
+| ----------------- | ----------------------- | ------------------------------------------------- |
+| `authelia`        | https://auth.k8s.garden | SQLite on `authelia-data` (2FA devices, consents) |
+| `lldap`           | https://ldap.k8s.garden | SQLite on `lldap-data` (users, groups)            |
+| `authelia-valkey` | –                       | in-memory sessions, survive Authelia restarts     |
 
 Both PVCs are backed up with kopiur and restored automatically when recreated (see [components](../../components/README.md)).
 
@@ -14,24 +14,24 @@ Both PVCs are backed up with kopiur and restored automatically when recreated (s
 
 People are created in the LLDAP UI (log in as `admin`). Groups:
 
-| Group     | Access                                                         |
-| --------- | -------------------------------------------------------------- |
-| `admins`  | all apps, admin role in Grafana, Forgejo, Immich and Jellyfin  |
-| `family`  | all apps as a normal user                                      |
+| Group    | Access                    |
+| -------- | ------------------------- |
+| `admins` | all apps, admin role      |
+| `family` | all apps as a normal user |
 
 Groups and the service accounts `authelia` (password manager, for password resets) and `jellyfin` (read-only bind) are declared in [lldap/bootstrap-configmap.yaml](./lldap/bootstrap-configmap.yaml) and applied by the bootstrap sidecar on every start.
 Users log in to apps with two factors: password + TOTP or passkey. They register their devices at https://auth.k8s.garden (verification by email).
 
 ## Secrets (1Password, vault `Kubernetes`)
 
-| Item (category) | Fields | Used for |
-| --- | --- | --- |
-| `Authelia` (Server) | `session-secret`, `storage-encryption-key`, `reset-password-jwt-secret`, `oidc-hmac-secret`, `oidc-jwks-key` (RSA private key PEM) | Authelia's own keys |
-| `Authelia OIDC <client>` (API Credential), one per client | `credential` (plaintext, for the app), `digest` (for Authelia), `username` (client_id) | OIDC clients, created with `task authelia:client:secret CLIENT=<client>` |
-| `Proton SMTP Token` (API Credential) | `username`, `credential` | Authelia's verification and password reset emails, sent as `contact@k8s.garden` |
-| `LLDAP` (Login) | `username` `admin`, `password`, `jwt-secret`, `key-seed` | LLDAP admin (web UI and bootstrap) and LLDAP's own keys. Changing `key-seed` invalidates all passwords |
-| `LLDAP authelia` (Login) | `username` `authelia`, `password` | Authelia's LDAP bind user (password manager, for password resets) |
-| `LLDAP jellyfin` (Login) | `username` `jellyfin`, `password` | Jellyfin's read-only LDAP bind user |
+| Item (category)                                           | Fields                                                                                                                             | Used for                                                                                               |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Authelia` (Server)                                       | `session-secret`, `storage-encryption-key`, `reset-password-jwt-secret`, `oidc-hmac-secret`, `oidc-jwks-key` (RSA private key PEM) | Authelia's own keys                                                                                    |
+| `Authelia OIDC <client>` (API Credential), one per client | `credential` (plaintext, for the app), `digest` (for Authelia), `username` (client_id)                                             | OIDC clients, created with `task authelia:client:secret CLIENT=<client>`                               |
+| `Proton SMTP Token` (API Credential)                      | `username`, `credential`                                                                                                           | Authelia's verification and password reset emails, sent as `contact@k8s.garden`                        |
+| `LLDAP` (Login)                                           | `username` `admin`, `password`, `jwt-secret`, `key-seed`                                                                           | LLDAP admin (web UI and bootstrap) and LLDAP's own keys. Changing `key-seed` invalidates all passwords |
+| `LLDAP authelia` (Login)                                  | `username` `authelia`, `password`                                                                                                  | Authelia's LDAP bind user (password manager, for password resets)                                      |
+| `LLDAP jellyfin` (Login)                                  | `username` `jellyfin`, `password`                                                                                                  | Jellyfin's read-only LDAP bind user                                                                    |
 
 Authelia only gets the client secret digests, the apps get the plaintext secret via their own ExternalSecret.
 
@@ -91,37 +91,37 @@ Plugin settings live on the `jellyfin-config` PVC, not in Git.
 
 **LDAP-Auth** (official repository), so TV and mobile apps log in with the LLDAP password:
 
-| Setting | Value |
-| --- | --- |
-| LDAP Server / Port | `lldap.auth.svc.cluster.local` / `3890`, Secure LDAP and StartTLS off |
-| LDAP Bind User | `uid=jellyfin,ou=people,dc=k8s,dc=garden` |
-| LDAP Bind User Password | `op read "op://Kubernetes/LLDAP jellyfin/password"` |
-| LDAP Base DN for searches | `ou=people,dc=k8s,dc=garden` |
-| LDAP Search Filter | `(\|(memberof=cn=family,ou=groups,dc=k8s,dc=garden)(memberof=cn=admins,ou=groups,dc=k8s,dc=garden))` |
-| LDAP Search Attributes | `uid, mail` |
-| LDAP Uid Attribute / LDAP Username Attribute | `uid` / `uid` |
-| LDAP Admin Base DN | `ou=people,dc=k8s,dc=garden` |
-| LDAP Admin Filter | `(memberof=cn=admins,ou=groups,dc=k8s,dc=garden)` |
-| Enable User Creation | on |
-| Allow Password Change | off (the bind user is read-only; passwords are changed in LLDAP or via Authelia's reset) |
+| Setting                                      | Value                                                                                                |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| LDAP Server / Port                           | `lldap.auth.svc.cluster.local` / `3890`, Secure LDAP and StartTLS off                                |
+| LDAP Bind User                               | `uid=jellyfin,ou=people,dc=k8s,dc=garden`                                                            |
+| LDAP Bind User Password                      | `op read "op://Kubernetes/LLDAP jellyfin/password"`                                                  |
+| LDAP Base DN for searches                    | `ou=people,dc=k8s,dc=garden`                                                                         |
+| LDAP Search Filter                           | `(\|(memberof=cn=family,ou=groups,dc=k8s,dc=garden)(memberof=cn=admins,ou=groups,dc=k8s,dc=garden))` |
+| LDAP Search Attributes                       | `uid, mail`                                                                                          |
+| LDAP Uid Attribute / LDAP Username Attribute | `uid` / `uid`                                                                                        |
+| LDAP Admin Base DN                           | `ou=people,dc=k8s,dc=garden`                                                                         |
+| LDAP Admin Filter                            | `(memberof=cn=admins,ou=groups,dc=k8s,dc=garden)`                                                    |
+| Enable User Creation                         | on                                                                                                   |
+| Allow Password Change                        | off (the bind user is read-only; passwords are changed in LLDAP or via Authelia's reset)             |
 
 ## Immich (configured in the Immich UI)
 
 OAuth settings live in Immich's database, not in Git: a config file (`IMMICH_CONFIG_FILE`) would make all admin settings read-only and reset everything it doesn't list to the defaults.
 Administration → Settings → Authentication Settings → OAuth:
 
-| Setting | Value |
-| --- | --- |
-| Issuer URL | `https://auth.k8s.garden` |
-| Client ID | `immich` |
-| Client Secret | `op read "op://Kubernetes/Authelia OIDC immich/credential"` |
-| Token Endpoint Auth Method | `client_secret_basic` |
-| Scope | `openid email profile immich` (`immich` carries the `immich_role` claim) |
-| Role Claim | `immich_role` (default): `admin` for `admins`, `user` otherwise, synced on every login |
-| Storage Label Claim | `preferred_username` (default) |
-| Button Text | `Login with Authelia` |
-| Auto Register | on |
-| Mobile Redirect URI Override | off (Authelia accepts `app.immich:///oauth-callback` directly) |
+| Setting                      | Value                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| Issuer URL                   | `https://auth.k8s.garden`                                                              |
+| Client ID                    | `immich`                                                                               |
+| Client Secret                | `op read "op://Kubernetes/Authelia OIDC immich/credential"`                            |
+| Token Endpoint Auth Method   | `client_secret_basic`                                                                  |
+| Scope                        | `openid email profile immich` (`immich` carries the `immich_role` claim)               |
+| Role Claim                   | `immich_role` (default): `admin` for `admins`, `user` otherwise, synced on every login |
+| Storage Label Claim          | `preferred_username` (default)                                                         |
+| Button Text                  | `Login with Authelia`                                                                  |
+| Auto Register                | on                                                                                     |
+| Mobile Redirect URI Override | off (Authelia accepts `app.immich:///oauth-callback` directly)                         |
 
 Existing Immich users are linked by email on their first SSO login, so their Immich email must match the one in LLDAP.
 Keep password login enabled until SSO works for the admin account.

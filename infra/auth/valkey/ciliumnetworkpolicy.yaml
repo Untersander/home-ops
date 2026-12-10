@@ -16,10 +16,3 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
-    # kubelet probes (app-template default TCP probes)
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "6379"
-              protocol: TCP

@@ -9,6 +9,11 @@ The following infra services are installed via Flux:
 - kubevirt
 
 
+## Repository
+The main repository is `git.k8s.garden/jan/home-ops` (Forgejo), Renovate PRs are opened there ([infra/renovate](./renovate/)).
+Forgejo push-mirrors every commit to [Untersander/home-ops](https://github.com/Untersander/home-ops).
+Flux syncs from GitHub on purpose: a broken cluster takes Forgejo down with it, but can still be rebuilt from GitHub.
+
 ## Flux
 To connect a fresh cluster to this repository (install components, deploy key, 1Password secret, sync), run `task flux:bootstrap` from the repo root.
 
@@ -85,7 +90,7 @@ op read "op://Kubernetes/Flux home-ops-internal/public key"
 
 ### Container images
 Own images (dnsmasq) are built from `ssh://git@git.k8s.garden/jan/containers.git`, mirrored to [Untersander/containers](https://github.com/Untersander/containers), on the Forgejo runner with the rootless buildkitd in [apps/buildkit](../apps/buildkit/).
-They are pushed to `git.k8s.garden/jan/<app>` and `ghcr.io/untersander/<app>`; this repo uses the ghcr.io images so Renovate (GitHub Actions) can see them, `git.k8s.garden` resolves to a private IP.
+They are pushed to `git.k8s.garden/jan/<app>` and `ghcr.io/untersander/<app>`; this repo uses the ghcr.io images.
 
 ## Storage
 Possible storage solutions:

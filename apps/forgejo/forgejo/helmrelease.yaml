@@ -103,6 +103,9 @@ spec:
           ACCOUNT_LINKING: login
         actions:
           ENABLED: true
+        # Webhooks only go to public hosts by default; also allow renovate-operator (infra/renovate)
+        webhook:
+          ALLOWED_HOST_LIST: external,renovate-operator.renovate.svc.cluster.local
 
       additionalConfigFromEnvs:
         - name: FORGEJO__DATABASE__PASSWD

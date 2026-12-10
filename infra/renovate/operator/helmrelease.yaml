@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: renovate-operator
+  namespace: renovate
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: renovate-operator
+  driftDetection:
+    mode: enabled
+  interval: 1h
+  values:
+    fullnameOverride: renovate-operator
+
+    # CRDs as regular templates: the default hook mode applies them from a kubectl Job without
+    # labels, which no policy selects and default-deny keeps away from the kube-apiserver
+    crd:
+      mode: template
+
+    route:
+      enabled: true
+      hostnames: ["renovate.k8s.garden"]
+      parentRefs:
+        - name: envoy-gateway
+          namespace: envoy-gateway
+          sectionName: websecure
+
+    # Login via Authelia (infra/auth)
+    auth:
+      oidc:
+        enabled: true
+        issuerUrl: https://auth.k8s.garden
+        clientId: renovate
+        existingSecret: renovate-oidc
+        secretKey: client-secret
+        # TLS terminates at the gateway, the redirect URL would otherwise be http://
+        redirectScheme: https
+        additionalScopes: [groups]
+        # Authelia returns groups from the userinfo endpoint, not in the ID token
+        fetchUserInfoGroups: true
+    authorization:
+      defaults:
+        adminGroups: [admins]
+
+    # Forgejo calls the webhook in-cluster (its webhook.ALLOWED_HOST_LIST allows this host);
+    # webhook sync registers this URL on every discovered repository
+    webhook:
+      enabled: true
+      baseUrl: http://renovate-operator.renovate.svc.cluster.local:8082
+
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi

@@ -1,0 +1,48 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: renovate
+  namespace: renovate
+spec:
+  refreshInterval: 6h0m0s
+  secretStoreRef:
+    name: 1password-sdk
+    kind: ClusterSecretStore
+  target:
+    template:
+      type: generic
+      data:
+        RENOVATE_TOKEN: "{{ .forgejoToken }}"
+        RENOVATE_GITHUB_COM_TOKEN: "{{ .githubComToken }}"
+  data:
+    - secretKey: forgejoToken
+      remoteRef:
+        key: "Renovate/forgejo-token"
+    - secretKey: githubComToken
+      remoteRef:
+        key: "GitHub Home-Ops-Renovate-RW/credential"
+---
+# Bearer token Forgejo sends with the webhook (set by webhook sync)
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: renovate-webhook
+  namespace: renovate
+spec:
+  refreshInterval: 6h0m0s
+  secretStoreRef:
+    name: 1password-sdk
+    kind: ClusterSecretStore
+  target:
+    template:
+      type: generic
+      metadata:
+        labels:
+          # Opt-in for references at caller-chosen keys, enforced once the operator's policy engine is on
+          renovate-operator.mogenius.com/allow-ref: "true"
+      data:
+        token: "{{ .token }}"
+  data:
+    - secretKey: token
+      remoteRef:
+        key: "Renovate/webhook-token"

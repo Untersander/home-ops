@@ -21,13 +21,6 @@ spec:
               protocol: TCP
             - port: "2222"
               protocol: TCP
-    # kubelet probes
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "3000"
-              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:
@@ -45,6 +38,15 @@ spec:
         - ports:
             - port: "10443"
               protocol: TCP
-    # Public internet only, no LAN
+    # Webhooks to renovate-operator (infra/renovate)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: renovate
+            app: renovate-operator
+      toPorts:
+        - ports:
+            - port: "8082"
+              protocol: TCP
+    # Public internet only, no LAN (includes the push mirror to github.com)
     - toCIDRSet:
         - cidrGroupRef: public-internet

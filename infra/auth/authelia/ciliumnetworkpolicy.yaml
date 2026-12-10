@@ -18,13 +18,6 @@ spec:
         - ports:
             - port: "9091"
               protocol: TCP
-    # kubelet probes
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "9091"
-              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:

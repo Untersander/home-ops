@@ -92,6 +92,13 @@ identity_providers:
             subject:
               - group:family
               - group:admins
+      # Admin tools
+      admins:
+        default_policy: deny
+        rules:
+          - policy: two_factor
+            subject:
+              - group:admins
 
     claims_policies:
       # Grafana reads these from the ID token instead of the userinfo endpoint

@@ -16,10 +16,3 @@ spec:
         - ports:
             - port: "445"
               protocol: TCP
-    # kubelet probes
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "445"
-              protocol: TCP

@@ -18,10 +18,3 @@ spec:
         - ports:
             - port: "8888"
               protocol: TCP
-    # kubelet probes
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "8888"
-              protocol: TCP

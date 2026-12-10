@@ -25,10 +25,3 @@ spec:
         - ports:
             - port: "2049"
               protocol: TCP
-    # kubelet probes
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "2049"
-              protocol: TCP

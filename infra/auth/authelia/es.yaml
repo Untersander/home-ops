@@ -48,3 +48,6 @@ spec:
     - secretKey: dawarich-client-secret-digest
       remoteRef:
         key: "Authelia OIDC dawarich/digest"
+    - secretKey: renovate-client-secret-digest
+      remoteRef:
+        key: "Authelia OIDC renovate/digest"

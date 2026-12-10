@@ -29,10 +29,3 @@ spec:
         - ports:
             - port: "17170"
               protocol: TCP
-    # kubelet probes
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "17170"
-              protocol: TCP
