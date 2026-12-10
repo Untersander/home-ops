@@ -12,7 +12,7 @@ spec:
   # Widen to jan/* once the other repos should be onboarded.
   discoveryFilters:
     - jan/*
-  image: ghcr.io/renovatebot/renovate:45.25.2
+  image: ghcr.io/renovatebot/renovate:45.25.3
   schedule: "22 1 * * *"
   parallelism: 2
   # RENOVATE_TOKEN (Forgejo bot account) and RENOVATE_GITHUB_COM_TOKEN (github.com lookups and presets)
