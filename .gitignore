@@ -5,8 +5,12 @@ talos/metal-config
 talos/metal-config.iso
 /tmp
 
+# Task temp folder
+.task
+
 # Drawio backup files
 .$*.drawio.bkp
+
 ### MacOS ###
 # General
 .DS_Store
@@ -34,3 +38,15 @@ Icon[
 Network Trash Folder
 Temporary Items
 .apdisk
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+!*.code-workspace
+
+# Built Visual Studio Code Extensions
+*.vsix

@@ -1,0 +1,18 @@
+{
+	"folders": [
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../home-ops-internal"
+		}
+	],
+	"settings": {
+		"yaml.schemas": {
+			"https://www.schemastore.org/yamllint.json": [
+				"file:///Users/jan/github/untersander/home-ops/apps/db/cnpg-cluster/cluster.yaml",
+				"file:///Users/jan/github/untersander/home-ops/infra/db/cnpg-cluster/cluster.yaml",
+			]
+		}
+	}
+}
