@@ -110,6 +110,10 @@ spec:
         main:
           containers:
             main:
+              image:
+                # Same release as the server, otherwise it stays on the chart's appVersion
+                # renovate: datasource=github-releases depName=immich-app/immich
+                tag: "v3.4.3"
               resources:
                 requests:
                   cpu: 20m
