@@ -16,6 +16,12 @@ spec:
       interval: 15m
   driftDetection:
     mode: enabled
+  # The chart's values.schema.json $refs the bjw-s common schema by URL, which
+  # helm-controller can't resolve. Drop once the chart bundles the schema.
+  install:
+    disableSchemaValidation: true
+  upgrade:
+    disableSchemaValidation: true
   values:
     # Valkey (Redis replacement)
     valkey:
