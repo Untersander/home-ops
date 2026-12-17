@@ -25,7 +25,7 @@ spec:
         enabled: false
     zfs-localpv:
       zfsNode:
-        encrKeysDir: /var/mnt/local-system-ssd/openebs/keys
+        encrKeysDir: /var/openebs/keys
     engines:
       replicated:
         mayastor:
