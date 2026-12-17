@@ -17,6 +17,10 @@ spec:
   parallelism: 2
   # RENOVATE_TOKEN (Forgejo bot account) and RENOVATE_GITHUB_COM_TOKEN (github.com lookups and presets)
   secretRef: renovate
+  extraEnv:
+    # postUpgradeTasks the repositories may run (regexes): jan/containers syncs the Alpine release
+    - name: RENOVATE_ALLOWED_COMMANDS
+      value: '["^bash \\.renovate/sync-alpine\\.sh$"]'
   resources:
     requests:
       cpu: 100m
