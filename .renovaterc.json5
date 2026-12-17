@@ -31,6 +31,14 @@
         'infra/**',
       ],
       groupName: '{{ lookup (split packageFile "/") 1 }}',
+      semanticCommitScope: '{{ lookup (split packageFile "/") 1 }}',
+    },
+    {
+      description: 'app as commit scope for a single update under apps/ (apps/<namespace>/<app>): it keeps its own message, which does not name the app (e.g. the shared app-template chart)',
+      matchFileNames: [
+        'apps/**',
+      ],
+      semanticCommitScope: '{{#if isGroup}}{{{groupName}}}{{else}}{{ lookup (split packageFile "/") 2 }}{{/if}}',
     },
     {
       description: 'group all automerged updates into one branch: Renovate stops a run after each automerge, so separate branches starve each other',
