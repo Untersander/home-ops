@@ -1,5 +1,5 @@
-# The former kubelet extraMount of /var/local has no equivalent in Talos 1.14 and was unused,
-# hostpath volumes live on the local-system-ssd user volume (/var/mnt/local-system-ssd).
+# The former kubelet extraMount of /var/local has no equivalent in Talos 1.14 and was unused.
+# ZFS pools: `hdd` on the three HDDs, `ssd` on the zfs-ssd raw volume of the system SSD (disk-patch.yaml).
 apiVersion: v1alpha1
 kind: SysctlConfig
 params:

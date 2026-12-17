@@ -1,6 +1,9 @@
 apiVersion: v1alpha1
 kind: KernelModuleConfig
 name: zfs
+parameters:
+  # Cap the ARC at 6GiB (default: half of the 32GiB RAM), applied on the next reboot
+  - zfs_arc_max=6442450944
 ---
 apiVersion: v1alpha1
 kind: VolumeConfig
@@ -8,13 +11,16 @@ name: EPHEMERAL
 provisioning:
   diskSelector:
     match: system_disk
-  maxSize: 50GiB
+  maxSize: 100GiB
 ---
+# Rest of the system SSD as an unformatted partition (/dev/disk/by-partlabel/r-zfs-ssd) for the zpool `ssd`.
+# Talos only grows a partition into free space directly after it: to grow EPHEMERAL on a provisioned disk,
+# apply without this document first, otherwise it takes the freed space behind EPHEMERAL.
 apiVersion: v1alpha1
-kind: UserVolumeConfig
-name: local-system-ssd
+kind: RawVolumeConfig
+name: zfs-ssd
 provisioning:
   diskSelector:
     match: system_disk
-  minSize: 50GiB
+  minSize: 100GiB
   grow: true

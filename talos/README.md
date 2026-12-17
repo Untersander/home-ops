@@ -179,6 +179,10 @@ If INSTALLER_IMAGE is still set in the environment variables, use the following 
 talosctl upgrade --image $INSTALLER_IMAGE -n $IP_ADDRESS
 ```
 
+## System SSD partitions
+Talos partitions the system SSD on install from [disk-patch.yaml](machine-patches/disk-patch.yaml): EFI, META, STATE, EPHEMERAL (`/var`, 100GiB) and the rest as the raw volume `zfs-ssd` (`/dev/disk/by-partlabel/r-zfs-ssd`).
+The zpool `ssd` on it has to be created by hand, see [infra/README.md](../infra/README.md#openebs).
+
 ## Home "Router" Setup
 Connect local network ports to br0 interface on the Talos node.
 Provide a DHCP/DNS server via Pi-hole container through Multus with bridge interface or without Multus and host network. (host DNS caching probably needs to be disabled in Talos config, if using host network, check open listening ports on Talos with `ss -tuln`)

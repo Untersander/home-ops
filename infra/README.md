@@ -125,6 +125,18 @@ raidz \
 /dev/disk/by-id/wwn-0x5000c500c8b522a2 \
 /dev/disk/by-id/wwn-0x5000c500c8b54eb0 \
 /dev/disk/by-id/wwn-0x5000c500c8a5d88f
+
+# Single-disk pool on the zfs-ssd raw volume of the system SSD (talos/machine-patches/disk-patch.yaml)
+chroot /host zpool create -f \
+-o ashift=12 \
+-o autotrim=on \
+-O mountpoint="/var/mnt/ssd" \
+-O xattr=sa \
+-O compression=on \
+-O acltype=posix \
+-O atime=off \
+ssd \
+/dev/disk/by-partlabel/r-zfs-ssd
 ```
 
 OpenEBS is installed via Flux.
