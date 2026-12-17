@@ -26,11 +26,12 @@ spec:
     # Valkey (Redis replacement)
     valkey:
       enabled: true
-    metrics:
-      enabled: true
 
-    # Persistence for photo library
     immich:
+      # Prometheus metrics on the server (8081 api, 8082 microservices) plus a ServiceMonitor
+      metrics:
+        enabled: true
+      # Persistence for photo library
       persistence:
         library:
           existingClaim: immich-media-pvc
