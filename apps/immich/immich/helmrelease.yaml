@@ -85,24 +85,6 @@ spec:
             - backendRefs:
                 - identifier: main
                   port: 2283
-      # ingress:
-      #   main:
-      #     enabled: true
-      #     className: traefik
-      #     annotations:
-      #       cert-manager.io/cluster-issuer: letsencrypt-dns01-staging
-      #     hosts:
-      #       - host: &host "photos.k8s.garden"
-      #         paths:
-      #           - path: /
-      #             pathType: Prefix
-      #             service:
-      #               identifier: main
-      #               port: http
-      #     tls:
-      #       - hosts:
-      #           - *host
-      #         secretName: *host
 
     # Machine Learning configuration
     machine-learning:
