@@ -8,8 +8,8 @@ spec:
   provider:
     name: forgejo
     endpoint: https://git.k8s.garden/api/v1
-  # Autodiscovery skips mirrors and repos with pull requests disabled.
-  # Widen to jan/* once the other repos should be onboarded.
+  # Autodiscovery only finds repos the bot can push to (add "renovate" as admin collaborator,
+  # admin so webhook sync can add the webhook) and skips mirrors and repos without pull requests
   discoveryFilters:
     - jan/*
   image: ghcr.io/renovatebot/renovate:45.39.1
