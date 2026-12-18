@@ -1,0 +1,29 @@
+# Creates or removes the directory of pv.yaml on the node (/var/mnt is mounted at /mnt), command in ${NODE_DIR_CMD}.
+# In kube-system, which is exempt from Pod Security: backup-test may not mount host paths.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backup-test-node-dir
+  namespace: kube-system
+spec:
+  restartPolicy: Never
+  nodeSelector:
+    kubernetes.io/hostname: cp-0
+  containers:
+    - name: node-dir
+      image: docker.io/library/busybox:1.38.0
+      command: ["/bin/sh", "-ec", "${NODE_DIR_CMD}"]
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+      volumeMounts:
+        - { name: mnt, mountPath: /mnt }
+  volumes:
+    - name: mnt
+      hostPath:
+        path: /var/mnt
+        type: Directory

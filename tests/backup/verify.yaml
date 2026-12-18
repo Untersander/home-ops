@@ -31,9 +31,9 @@ spec:
           memory: 16Mi
       volumeMounts:
         - { name: zfs, mountPath: /data/zfs, readOnly: true }
-        - { name: hostpath, mountPath: /data/hostpath, readOnly: true }
+        - { name: local, mountPath: /data/local, readOnly: true }
   volumes:
     - name: zfs
       persistentVolumeClaim: { claimName: backup-test-zfs, readOnly: true }
-    - name: hostpath
-      persistentVolumeClaim: { claimName: backup-test-hostpath, readOnly: true }
+    - name: local
+      persistentVolumeClaim: { claimName: backup-test-local, readOnly: true }

@@ -1,6 +1,6 @@
 # One PVC per kopiur policy of components/backup-kopiur:
-# ZFS is backed up via CSI snapshot (policy backup-test), hostpath live (policy backup-test-direct).
-# Delete reclaim policy, so deleting them really loses the data.
+# ZFS is backed up via CSI snapshot (policy backup-test), local-storage live (policy backup-test-direct).
+# ZFS has the Delete reclaim policy; the local-storage directory is emptied by the task, so deleting them really loses the data.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -19,13 +19,14 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: backup-test-hostpath
+  name: backup-test-local
   namespace: backup-test
   labels:
     backup.k8s.garden/app: backup-test
-    backup.k8s.garden/copy-method: Direct # openebs-hostpath-ssd sc (cluster default) has no CSI snapshots
+    backup.k8s.garden/copy-method: Direct # local-storage has no CSI snapshots
 spec:
-  storageClassName: openebs-hostpath-ssd
+  storageClassName: local-storage
+  volumeName: backup-test-local
   accessModes:
     - ReadWriteOnce
   resources:

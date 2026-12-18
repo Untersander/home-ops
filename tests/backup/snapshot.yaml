@@ -19,7 +19,7 @@ spec:
 apiVersion: kopiur.home-operations.com/v1alpha1
 kind: Snapshot
 metadata:
-  generateName: backup-test-hostpath-
+  generateName: backup-test-local-
   namespace: backup-test
 spec:
   policyRef:
@@ -28,5 +28,5 @@ spec:
     sourceIndex: 0
     target:
       pvc:
-        name: backup-test-hostpath
+        name: backup-test-local
         namespace: backup-test

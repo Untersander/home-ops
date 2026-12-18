@@ -12,7 +12,10 @@ vars:
         if printf '%s' "$phase" | grep -qxE "$2"; then echo "$1: $phase"; return 0; fi
         if [ "$phase" = Failed ]; then
           echo "$1: Failed"
-          kubectl -n {{.NS}} get "$1" -o jsonpath='{.status.logTail}{"\n"}'
+          case "$1" in
+            pod/*) kubectl -n {{.NS}} logs "$1" ;;
+            *) kubectl -n {{.NS}} get "$1" -o jsonpath='{.status.logTail}{"\n"}' ;;
+          esac
           return 1
         fi
         sleep 5
@@ -20,6 +23,14 @@ vars:
       echo "$1: timed out in phase ${phase:-<none>}"
       kubectl -n {{.NS}} get pod,pvc,kopiasnap,kopiarestore
       return 1
+    }
+  # Runs shell command $1 on the node with /var/mnt at /mnt (tests/backup/node-dir.yaml), for the local-storage PV
+  NODE_DIR: |
+    node_dir() {
+      kubectl -n kube-system delete pod backup-test-node-dir --ignore-not-found
+      NODE_DIR_CMD="$1" flux envsubst --strict < {{.TEST_DIR}}/node-dir.yaml | kubectl apply -f -
+      kubectl -n kube-system wait pod/backup-test-node-dir --for=jsonpath='{.status.phase}'=Succeeded --timeout=2m
+      kubectl -n kube-system delete pod backup-test-node-dir
     }
 
 tasks:
@@ -31,13 +42,15 @@ tasks:
       - |
         set -euo pipefail
         {{.WAIT_PHASE}}
+        {{.NODE_DIR}}
 
         echo "### Set up namespace {{.NS}} with components/backup-kopiur"
         kubectl kustomize {{.TEST_DIR}} | APP={{.NS}} flux envsubst --strict | kubectl apply -f -
         kubectl -n {{.NS}} wait --for=condition=Ready kopiasp --all --timeout=2m
 
         echo "### 1/4 Write test data"
-        kubectl apply -f {{.TEST_DIR}}/pvc.yaml -f {{.TEST_DIR}}/write.yaml
+        node_dir 'rm -rf /mnt/backup-test && mkdir /mnt/backup-test && chown 1000:1000 /mnt/backup-test'
+        kubectl apply -f {{.TEST_DIR}}/pv.yaml -f {{.TEST_DIR}}/pvc.yaml -f {{.TEST_DIR}}/write.yaml
         wait_phase pod/backup-test-write Succeeded
         expected="$(kubectl -n {{.NS}} logs pod/backup-test-write)"
         echo "$expected"
@@ -51,12 +64,16 @@ tasks:
         kubectl -n {{.NS}} delete pod backup-test-write
         # Finished backup movers keep the PVCs in Terminating
         kubectl -n {{.NS}} delete pod -l app.kubernetes.io/managed-by=kopiur --field-selector=status.phase==Succeeded
-        kubectl -n {{.NS}} delete pvc backup-test-zfs backup-test-hostpath --timeout=5m
+        kubectl -n {{.NS}} delete pvc backup-test-zfs backup-test-local --timeout=5m
+        # The local-storage PV keeps its data (Retain): empty its directory and recreate it unbound for the restore
+        kubectl delete pv backup-test-local
+        node_dir 'rm -rf /mnt/backup-test && mkdir /mnt/backup-test && chown 1000:1000 /mnt/backup-test'
+        kubectl apply -f {{.TEST_DIR}}/pv.yaml
 
         echo "### 4/4 Restore and compare"
         kubectl apply -f {{.TEST_DIR}}/restore.yaml
         # kopiarestore, not restore: that short name also matches k8up's Restore
-        wait_phase kopiarestore/backup-test-hostpath Completed
+        wait_phase kopiarestore/backup-test-local Completed
         # The verify pod is the first user of the ZFS PVC, which starts the populator restore
         kubectl apply -f {{.TEST_DIR}}/verify.yaml
         wait_phase pod/backup-test-verify Succeeded
@@ -74,10 +91,16 @@ tasks:
     desc: Delete the namespace of backup:test and everything in it, e.g. after an aborted run
     status:
       - '! kubectl get namespace {{.NS}}'
+      - '! kubectl get pv backup-test-local'
     cmds:
-      - kubectl -n {{.NS}} delete job,pod --all
+      - kubectl -n {{.NS}} delete job,pod --all --ignore-not-found
       # Snapshots and policies have finalizers that clean up the kopia repository with the
       # credentials kopiur projected into the namespace, so they go before the namespace
-      - kubectl -n {{.NS}} delete kopiasnap --all --timeout=5m
-      - kubectl -n {{.NS}} delete kopiasched,kopiasp,kopiarestore --all --timeout=5m
-      - kubectl delete namespace {{.NS}} --timeout=5m
+      - kubectl -n {{.NS}} delete kopiasnap --all --timeout=5m --ignore-not-found
+      - kubectl -n {{.NS}} delete kopiasched,kopiasp,kopiarestore --all --timeout=5m --ignore-not-found
+      - kubectl delete namespace {{.NS}} --timeout=5m --ignore-not-found
+      - kubectl delete pv backup-test-local --ignore-not-found
+      - |
+        set -euo pipefail
+        {{.NODE_DIR}}
+        node_dir 'rm -rf /mnt/backup-test'

@@ -1,6 +1,7 @@
 # Recreates both PVCs from the latest backup, the way a real app restores:
 # the ZFS PVC through the populator Restore backup-test (dataSourceRef), filled when the first pod uses it;
-# the hostpath PVC by a manual Restore, which creates it (non-CSI volumes can't use the populator).
+# the local-storage PVC by a manual Restore, which creates it (non-CSI volumes can't use the populator)
+# and binds it to the recreated, empty PV of pv.yaml.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -22,17 +23,17 @@ spec:
 apiVersion: kopiur.home-operations.com/v1alpha1
 kind: Restore
 metadata:
-  name: backup-test-hostpath
+  name: backup-test-local
   namespace: backup-test
 spec:
   source:
     fromPolicy:
       name: backup-test-direct
-      sourcePath: /pvc/backup-test-hostpath
+      sourcePath: /pvc/backup-test-local
   target:
     pvc:
-      name: backup-test-hostpath
-      storageClassName: openebs-hostpath-ssd
+      name: backup-test-local
+      storageClassName: local-storage
       capacity: 1Gi
       accessModes: ["ReadWriteOnce"]
   credentialProjection:

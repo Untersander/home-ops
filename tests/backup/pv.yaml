@@ -1,0 +1,29 @@
+# Static local-storage volume for backup-test-local, like the local-storage volumes of real apps (no CSI snapshots).
+# Pre-bound by name only (claimRef without uid), so the PVC that kopiur's Restore creates binds to it again
+# once the PV is recreated. The directory is created and emptied by node-dir.yaml, owned by uid/gid 1000 of the
+# test pods and movers: fsGroup is not applied to local volumes.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: backup-test-local
+spec:
+  capacity:
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: local-storage
+  claimRef:
+    namespace: backup-test
+    name: backup-test-local
+  local:
+    path: /var/mnt/backup-test
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - cp-0
