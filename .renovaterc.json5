@@ -100,5 +100,17 @@
       matchCurrentVersion: '/^v?0\\./',
       automerge: false,
     },
+    {
+      description: 'Kubernetes minor upgrades need a Talos version that supports them: own PR instead of the automerged non-major group',
+      matchPackageNames: [
+        'ghcr.io/siderolabs/kubelet',
+      ],
+      matchUpdateTypes: [
+        'minor',
+      ],
+      groupName: 'kubernetes',
+      semanticCommitScope: 'kubernetes',
+      automerge: false,
+    },
   ],
 }
