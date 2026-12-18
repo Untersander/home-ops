@@ -17,8 +17,8 @@ spec:
     #     requests:
     #       storage: 5Gi
     #   volumeMode: Filesystem
-    #   volumeName: pvc-84660cf2-b0c1-4c66-8f00-9bbec45c8158
-    #   storageClassName: openebs-hostpath-ssd-retain
+    #   volumeName: <released pv>
+    #   storageClassName: openebs-zfs-retain
 
   # Switch permissions of immich to superuser to be able to restore with immich, or restore another way
   # enableSuperuserAccess: true
