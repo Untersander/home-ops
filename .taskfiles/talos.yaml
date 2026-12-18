@@ -7,14 +7,13 @@ vars:
   NODE: '{{.NODE | default "cp-0"}}'
   IP_ADDRESS: '{{.IP_ADDRESS | default "10.0.0.1"}}'
   SCHEMATIC_FILE: '{{.ROOT_DIR}}/talos/schematic.yaml'
-  # renovate: datasource=docker depName=ghcr.io/siderolabs/installer
+  # Talos >= 1.14 only publishes installer-base (the installer comes from the Image Factory)
+  # renovate: datasource=docker depName=ghcr.io/siderolabs/installer-base
   TALOS_VERSION: v1.14.7
   # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
   KUBERNETES_VERSION: v1.37.4
   # renovate: datasource=docker depName=quay.io/cilium/charts/cilium
   CILIUM_VERSION: 1.20.6
-  # renovate: datasource=docker depName=docker.io/library/python
-  EFI_CHECK_IMAGE_TAG: 3.15-alpine
   SECRETS_REF: op://Private/Talos Home Lab Secrets/secrets.yaml
 
 env:
@@ -43,8 +42,17 @@ tasks:
       - test -f "{{.ISO_FILE}}"
 
   usb:write:
-    desc: 'Write an ISO to a USB stick (e.g. task talos:usb:write ISO=tmp/talos.iso DISK=/dev/disk4)'
-    dir: '{{.USER_WORKING_DIR}}'
+    desc: 'Download the Talos ISO if needed and write it to a USB stick (e.g. task talos:usb:write DISK=/dev/disk4)'
+    requires:
+      vars: [DISK]
+    vars: *factory-vars
+    cmds:
+      - task: iso:download
+      - task: usb:dd
+        vars: {ISO: '{{.ISO_FILE}}', DISK: '{{.DISK}}'}
+
+  usb:dd:
+    internal: true
     prompt: 'This will ERASE {{.DISK}} and write {{.ISO}} to it. Continue?'
     requires:
       vars: [ISO, DISK]
@@ -54,7 +62,7 @@ tasks:
     cmds:
       - cmd: diskutil unmountDisk "{{.DISK}}"
         platforms: [darwin]
-      - cmd: sudo dd if="{{.ISO}}" of="{{.DISK | replace "/dev/disk" "/dev/rdisk"}}" bs=4m status=progress
+      - cmd: sudo dd if="{{.ISO}}" of="{{.DISK | replace "/dev/disk" "/dev/rdisk"}}" bs=4m status=progress conv=fsync
         platforms: [darwin]
       - cmd: diskutil eject "{{.DISK}}"
         platforms: [darwin]
@@ -108,17 +116,28 @@ tasks:
       - mkdir -p metal-config
       - cp machine-configs/{{.NODE}}.yaml metal-config/config.yaml
       - rm -f metal-config.iso
-      - |
-        if [ "$(uname)" = "Darwin" ] && command -v hdiutil >/dev/null; then
+      - cmd: |
           hdiutil makehybrid -iso -joliet \
             -iso-volume-name metal-iso -joliet-volume-name metal-iso \
             -o metal-config.iso metal-config
-        elif command -v mkisofs >/dev/null; then
-          mkisofs -joliet -rock -volid 'metal-iso' -output metal-config.iso metal-config/config.yaml
-        else
-          docker run --rm -v "$(pwd)/:/data" alpine:latest \
-            sh -c "apk add cdrkit && mkisofs -joliet -rock -volid 'metal-iso' -output /data/metal-config.iso /data/metal-config/config.yaml"
-        fi
+        platforms: [darwin]
+      - cmd: |
+          if command -v mkisofs >/dev/null; then
+            mkisofs -joliet -rock -volid 'metal-iso' -output metal-config.iso metal-config/config.yaml
+          else
+            docker run --rm -v "$(pwd)/:/data" alpine:latest \
+              sh -c "apk add cdrkit && mkisofs -joliet -rock -volid 'metal-iso' -output /data/metal-config.iso /data/metal-config/config.yaml"
+          fi
+        platforms: [linux]
+
+  usb:write:config:
+    desc: 'Build metal-config.iso for NODE and write it to a USB stick (e.g. task talos:usb:write:config DISK=/dev/disk4)'
+    requires:
+      vars: [DISK]
+    cmds:
+      - task: iso:metal-config
+      - task: usb:dd
+        vars: {ISO: '{{.ROOT_DIR}}/talos/metal-config.iso', DISK: '{{.DISK}}'}
 
   apply-config:
     deps:
@@ -154,25 +173,12 @@ tasks:
         --set hubble.relay.prometheus.serviceMonitor.enabled=false \
         --wait
 
-  efi:check:
-    desc: List EFI boot entries on NODE and flag the ones the Talos installer cannot parse
-    vars:
-      IMAGE: docker.io/library/python:{{.EFI_CHECK_IMAGE_TAG}}
-    preconditions:
-      - sh: test -f "{{.KUBECONFIG}}"
-        msg: 'kubeconfig {{.KUBECONFIG}} not found, run task talos:kubeconfig'
-    cmd: |
-      kubectl run efi-check-{{.NODE}} -n kube-system --rm -i --quiet --restart=Never \
-        --pod-running-timeout=3m --image={{.IMAGE}} \
-        --overrides='{"apiVersion":"v1","spec":{"nodeName":"{{.NODE}}","tolerations":[{"operator":"Exists"}],"containers":[{"name":"efi-check","image":"{{.IMAGE}}","command":["python3","-u","-"],"stdin":true,"stdinOnce":true,"securityContext":{"privileged":true}}]}}' \
-        < "{{.TASKFILE_DIR}}/scripts/efi-check.py"
-
   upgrade:
-    desc: 'Upgrade Talos on IP_ADDRESS to INSTALLER_IMAGE (LEGACY=true for the legacy upgrade method, see talos:efi:check)'
+    desc: Upgrade Talos on IP_ADDRESS to INSTALLER_IMAGE
     deps: [gen-talosconfig]
     vars: *factory-vars
-    prompt: 'Upgrade Talos on {{.IP_ADDRESS}} to {{.INSTALLER_IMAGE}}{{if .LEGACY}} using the legacy method{{end}}?'
-    cmd: talosctl upgrade --image {{.INSTALLER_IMAGE}} -n {{.IP_ADDRESS}} {{if .LEGACY}}--legacy{{end}}
+    prompt: 'Upgrade Talos on {{.IP_ADDRESS}} to {{.INSTALLER_IMAGE}}?'
+    cmd: talosctl upgrade --image {{.INSTALLER_IMAGE}} -n {{.IP_ADDRESS}}
 
   upgrade-k8s:
     desc: Upgrade Kubernetes on IP_ADDRESS to KUBERNETES_VERSION

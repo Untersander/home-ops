@@ -16,64 +16,12 @@ Flux syncs from GitHub on purpose: a broken cluster takes Forgejo down with it, 
 
 ## Flux
 To connect a fresh cluster to this repository (install components, deploy key, 1Password secret, sync), run `task flux:bootstrap` from the repo root.
-
-First initialization repository with Flux:
-```bash
-flux bootstrap git \
-  --url=ssh://git@github.com/Untersander/home-ops.git \
-  --branch=main \
-  --path=infra \
-  --ssh-key-algorithm=ed25519
-```
-
-If git repository already contains the flux bootstrap resources, run:
-```bash
-flux install
-flux create secret git flux-system \
-  --url=ssh://git@github.com/Untersander/home-ops.git \
-  --ssh-key-algorithm=ed25519
-flux create source git flux-system \
-  --url=ssh://git@github.com/Untersander/home-ops.git \
-  --branch=main \
-  --interval=1m \
-  --secret-ref=flux-system
-flux create kustomization infra \
-  --source=GitRepository/flux-system \
-  --path=./infra \
-  --prune=true \
-  --interval=10m
-flux create kustomization apps \
-  --source=GitRepository/flux-system \
-  --path=./apps \
-  --prune=true \
-  --interval=10m
-```
-
-To rotate the deploy key, delete the flux-system secret and flux create a new one:
-```bash
-kubectl -n flux-system delete secret flux-system
-flux create secret git flux-system \
-  --url=ssh://git@github.com/Untersander/home-ops.git \
-  --ssh-key-algorithm=ed25519
-```
-
-Upgrade Flux:
-```bash
-flux install --export > ./infra/flux-system/gotk-components.yaml
-```
+Rotate the deploy key with `task flux:rotate-deploy-key`, upgrade Flux with `task flux:update-components` (regenerates [gotk-components.yaml](./flux-system/gotk-components.yaml) with the local flux CLI version).
 
 ## Secret Management
 Secrets are managed using [External Secrets](https://external-secrets.io/), which fetches secrets from 1Password.
 All Kubernetes secrets are stored in the 1Password vault named `Kubernetes`, including the Service Account token called `Service Account Auth Token Kubernetes`, which is used to connect External Secrets Operator (ESO) with 1Password.
-To connect, create a secret using the Service Account token with this template:
-```bash
-kubectl create secret generic onepasswordsecret -n external-secrets \
-    --from-literal=token=$(op read "op://Kubernetes/Service Account Auth Token Kubernetes/credential")
-```
-If you don't have the 1Password CLI installed, you can also use the following command to create the secret:
-```bash
-kubectl create secret generic onepasswordsecret --from-literal=token=<yourTokenGoesHere_inPlaintext> --namespace=external-secrets
-```
+`task flux:bootstrap` creates the secret `onepasswordsecret` in `external-secrets` from it (`task flux:onepassword-secret` on its own).
 
 ### Internal repository
 Apps that shouldn't be public live in `ssh://git@git.k8s.garden/jan/home-ops-internal.git` (Forgejo in this cluster), synced by [flux-system/internal.yaml](./flux-system/internal.yaml) from its `./apps` folder like `./apps` here.
@@ -146,14 +94,14 @@ Rook-Ceph Operator install:
 ```bash
 helm repo add rook-release https://charts.rook.io/release
 helm repo update
-helm upgrade -i --create-namespace --namespace rook-ceph rook-ceph rook-release/rook-ceph --version v1.18.8 -f ../infra/rook-ceph/app/values.yaml
+helm upgrade -i --create-namespace --namespace rook-ceph rook-ceph rook-release/rook-ceph -f ../infra/rook-ceph/app/values.yaml
 kubectl label namespace rook-ceph pod-security.kubernetes.io/enforce=privileged
 kubectl label namespace rook-ceph pod-security.kubernetes.io/warn=privileged
 ```
 
 Configure and setup Ceph Cluster:
 ```bash
-helm upgrade -i --namespace rook-ceph rook-ceph-cluster rook-release/rook-ceph-cluster --version v1.18.8 -f ../infra/rook-ceph/config/values.yaml
+helm upgrade -i --namespace rook-ceph rook-ceph-cluster rook-release/rook-ceph-cluster -f ../infra/rook-ceph/config/values.yaml
 ```
 
 Cleanup complete Ceph cluster (WARNING: DATA LOSS):
@@ -192,7 +140,7 @@ EOF
 ```
 
 ### Longhorn
-[Longhorn install](https://longhorn.io/docs/1.9.0/advanced-resources/os-distro-specific/talos-linux-support/)
+[Longhorn install](https://longhorn.io/docs/latest/advanced-resources/os-distro-specific/talos-linux-support/)
 
 ### Snapshot
 Snapshot CRDs and controller install:
