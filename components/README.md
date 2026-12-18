@@ -32,7 +32,7 @@ Databases (CNPG) are backed up separately with `backup-cnpg`, see [below](#backu
 | --------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Namespace | `backup.k8s.garden/enabled: "true"`     | Required for both. Allows the namespace to use the kopiur ClusterRepository and to create a Garage key for the k8up bucket    |
 | PVC       | `backup.k8s.garden/app: <APP>`          | Back this PVC up with the app's components                                                                                   |
-| PVC       | `backup.k8s.garden/copy-method: Direct` | kopiur only. Required for PVCs without CSI snapshots (`openebs-hostpath-*`, `local-storage`)                                   |
+| PVC       | `backup.k8s.garden/copy-method: Direct` | kopiur only. Required for PVCs without CSI snapshots (`local-storage`)                                                         |
 | PVC       | `k8up.io/backup: "false"`               | Skip k8up for this PVC. Needed on plain `openebs-zfs` (k8up can't mount it a second time); use `openebs-zfs-shared*` instead |
 
 ### Variables
