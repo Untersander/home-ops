@@ -20,13 +20,14 @@ spec:
       # No usage pings to Google Analytics (blocked by the default-deny network policy anyway)
       analytics:
         enabled: false
-    localpv-provisioner:
-      hostpathClass:
-        enabled: false
     zfs-localpv:
       zfsNode:
         encrKeysDir: /var/openebs/keys
     engines:
+      local:
+        # No hostpath volumes left, only ZFS and static local-storage PVs
+        hostpath:
+          enabled: false
       replicated:
         mayastor:
           enabled: false
