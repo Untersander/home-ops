@@ -29,7 +29,7 @@ metadata:
   namespace: paperless-ngx
   labels:
     backup.k8s.garden/app: paperless-ngx
-    backup.k8s.garden/copy-method: Direct # openebs-hostpath-ssd sc (cluster default) has no CSI snapshots
+    backup.k8s.garden/copy-method: Direct # local-storage has no CSI snapshots
 spec:
   accessModes:
     - ReadWriteMany
