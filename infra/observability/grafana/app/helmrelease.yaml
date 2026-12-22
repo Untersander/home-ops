@@ -10,7 +10,7 @@ spec:
         kind: HelmRepository
         name: grafana-community
       chart: grafana
-      version: 15.5.0
+      version: 15.5.1
   driftDetection:
     mode: enabled
   interval: 1h
