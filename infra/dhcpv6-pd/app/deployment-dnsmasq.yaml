@@ -23,7 +23,7 @@ spec:
       - name: dnsmasq
         # Alpine's dnsmasq-dnssec-nftset, built in jan/containers (git.k8s.garden, mirrored to github.com/Untersander/containers).
         # Entrypoint: dnsmasq --keep-in-foreground
-        image: ghcr.io/untersander/dnsmasq:2.93.0@sha256:4ec0a8609cc9af07337f5135fa3aa04d2e1c4645ef515ae01361d497c3333ec8
+        image: ghcr.io/untersander/dnsmasq:2.93.0@sha256:07a6f602d4c1dff13c7418cd305a6316c48e5b1273ad7ddb2cd8ab1de89433a5
         args: ["--conf-file=/etc/dnsmasq/dnsmasq.conf"]
         securityContext:
           capabilities:
